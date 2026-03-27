@@ -1,0 +1,4 @@
+# AI Marketing Suite — Python Dependencies
+# Core: los scripts usan solo stdlib (urllib, HTMLParser, ssl)
+# Opcional para PDF:
+reportlab==4.2.5
