@@ -43,9 +43,68 @@ COLORS = {
     "black": black,
 }
 
+# Labels en español (Chile)
+LABELS = {
+    "report_title": "Informe de Auditoría de Marketing",
+    "generated": "Generado:",
+    "overall_score": "Puntaje General de Marketing",
+    "grade": "Nota",
+    "score_breakdown": "Desglose de Puntajes",
+    "category": "Categoría",
+    "score": "Puntaje",
+    "weight": "Peso",
+    "status": "Estado",
+    "strong": "Sólido",
+    "needs_work": "Mejorable",
+    "critical_status": "Crítico",
+    "key_findings": "Hallazgos Clave",
+    "severity": "Severidad",
+    "finding": "Hallazgo",
+    "action_plan": "Plan de Acción Priorizado",
+    "quick_wins_title": "Ganancias Rápidas (Esta Semana)",
+    "medium_term_title": "Mediano Plazo (1–3 Meses)",
+    "strategic_title": "Estratégico (3–6 Meses)",
+    "competitive_landscape": "Paisaje Competitivo",
+    "methodology": "Metodología",
+    "methodology_desc": (
+        "Esta auditoría evalúa seis dimensiones clave de efectividad de marketing. "
+        "Cada categoría recibe un puntaje de 0 a 100 basado en mejores prácticas "
+        "del sector y benchmarks competitivos."
+    ),
+    "method_what": "Qué Medimos",
+    "footer": "Generado por AI Marketing Suite para Claude Code",
+    "method_rows": [
+        ["Contenido y Mensajería", "25%", "Calidad del copy, propuesta de valor, efectividad de CTAs"],
+        ["Optimización de Conversión", "20%", "Diseño del funnel, formularios, prueba social, reducción de fricción"],
+        ["SEO y Visibilidad", "20%", "SEO on-page, SEO técnico, estructura de contenido"],
+        ["Posicionamiento Competitivo", "15%", "Diferenciación de mercado, precios, estrategia vs competencia"],
+        ["Marca y Confianza", "10%", "Calidad de diseño, señales de confianza, indicadores de autoridad"],
+        ["Crecimiento y Estrategia", "10%", "Estrategia de precios, canales de adquisición, retención"],
+    ],
+    "severity_labels": {
+        "Critical": "Crítico",
+        "High": "Alto",
+        "Medium": "Medio",
+        "Low": "Bajo",
+    },
+    "positioning": "Posicionamiento",
+    "pricing": "Precios",
+    "social_proof": "Prueba Social",
+    "content": "Contenido",
+}
+
+# Mapeo de nombres de categoría al español
+CATEGORY_ES = {
+    "Content & Messaging": "Contenido y Mensajería",
+    "Conversion Optimization": "Optimización de Conversión",
+    "SEO & Discoverability": "SEO y Visibilidad",
+    "Competitive Positioning": "Posicionamiento Competitivo",
+    "Brand & Trust": "Marca y Confianza",
+    "Growth & Strategy": "Crecimiento y Estrategia",
+}
+
 
 def score_color(score):
-    """Return color based on score value."""
     if score >= 80:
         return COLORS["success"]
     elif score >= 60:
@@ -56,52 +115,53 @@ def score_color(score):
         return COLORS["danger"]
 
 
-def draw_score_gauge(score, x, y, size=80):
-    """Create a circular score gauge drawing."""
+def draw_score_gauge(score, size=100):
     d = Drawing(size + 20, size + 30)
 
+    cx = size / 2 + 10
+    cy = size / 2 + 15
+
     # Background circle
-    d.add(Circle(size / 2 + 10, size / 2 + 15, size / 2,
+    d.add(Circle(cx, cy, size / 2,
                  fillColor=COLORS["light_bg"], strokeColor=COLORS["border"], strokeWidth=2))
 
-    # Score arc (simplified as colored inner circle)
+    # Colored ring
     color = score_color(score)
     inner_r = size / 2 - 8
-    d.add(Circle(size / 2 + 10, size / 2 + 15, inner_r,
-                 fillColor=color, strokeColor=None))
+    d.add(Circle(cx, cy, inner_r, fillColor=color, strokeColor=None))
 
     # White center
-    d.add(Circle(size / 2 + 10, size / 2 + 15, inner_r - 10,
-                 fillColor=COLORS["white"], strokeColor=None))
+    d.add(Circle(cx, cy, inner_r - 12, fillColor=COLORS["white"], strokeColor=None))
 
     # Score text
-    d.add(String(size / 2 + 10, size / 2 + 10, str(int(score)),
-                 fontSize=20, fillColor=COLORS["primary"],
+    d.add(String(cx, cy - 8, str(int(score)),
+                 fontSize=22, fillColor=COLORS["primary"],
                  textAnchor="middle", fontName="Helvetica-Bold"))
 
     return d
 
 
-def create_bar_chart(categories, scores, width=450, height=180):
-    """Create a horizontal bar chart for category scores."""
+def create_bar_chart(categories, scores, width=460, height=190):
     d = Drawing(width, height)
 
     bar_height = 20
     gap = 8
-    max_bar_width = width - 180
-    start_y = height - 30
-    label_x = 5
-    bar_x = 160
+    label_col_width = 175
+    score_col_width = 35
+    max_bar_width = width - label_col_width - score_col_width - 15
+    start_y = height - 20
 
     for i, (cat, score) in enumerate(zip(categories, scores)):
         y = start_y - i * (bar_height + gap)
 
-        # Category label
-        d.add(String(label_x, y + 5, cat[:22],
-                     fontSize=9, fillColor=COLORS["text"],
+        # Category label (translated)
+        label = CATEGORY_ES.get(cat, cat)
+        d.add(String(5, y + 4, label[:28],
+                     fontSize=8.5, fillColor=COLORS["text"],
                      textAnchor="start", fontName="Helvetica"))
 
         # Background bar
+        bar_x = label_col_width
         d.add(Rect(bar_x, y, max_bar_width, bar_height,
                    fillColor=COLORS["light_bg"], strokeColor=None))
 
@@ -112,15 +172,19 @@ def create_bar_chart(categories, scores, width=450, height=180):
                    fillColor=color, strokeColor=None))
 
         # Score label
-        d.add(String(bar_x + max_bar_width + 10, y + 5, f"{int(score)}",
-                     fontSize=10, fillColor=COLORS["text"],
+        d.add(String(bar_x + max_bar_width + 8, y + 4, f"{int(score)}",
+                     fontSize=9, fillColor=COLORS["text"],
                      textAnchor="start", fontName="Helvetica-Bold"))
 
     return d
 
 
+def make_cell(text, style):
+    """Wrap text in a Paragraph for proper word wrapping in table cells."""
+    return Paragraph(str(text), style)
+
+
 def generate_report(data, output_path):
-    """Generate a professional marketing PDF report."""
     doc = SimpleDocTemplate(
         output_path,
         pagesize=letter,
@@ -132,11 +196,10 @@ def generate_report(data, output_path):
 
     styles = getSampleStyleSheet()
 
-    # Custom styles
     title_style = ParagraphStyle(
         "CustomTitle",
         parent=styles["Title"],
-        fontSize=28,
+        fontSize=26,
         textColor=COLORS["primary"],
         spaceAfter=6,
         fontName="Helvetica-Bold"
@@ -145,9 +208,9 @@ def generate_report(data, output_path):
     subtitle_style = ParagraphStyle(
         "CustomSubtitle",
         parent=styles["Normal"],
-        fontSize=14,
+        fontSize=13,
         textColor=COLORS["text_light"],
-        spaceAfter=20,
+        spaceAfter=16,
         fontName="Helvetica"
     )
 
@@ -164,7 +227,7 @@ def generate_report(data, output_path):
     subheading_style = ParagraphStyle(
         "CustomSubheading",
         parent=styles["Heading2"],
-        fontSize=14,
+        fontSize=13,
         textColor=COLORS["accent"],
         spaceBefore=14,
         spaceAfter=8,
@@ -174,255 +237,327 @@ def generate_report(data, output_path):
     body_style = ParagraphStyle(
         "CustomBody",
         parent=styles["Normal"],
-        fontSize=10,
+        fontSize=9,
         textColor=COLORS["text"],
-        spaceAfter=6,
+        spaceAfter=5,
         fontName="Helvetica",
-        leading=14
+        leading=13
     )
 
-    # Build document elements
+    cell_style = ParagraphStyle(
+        "CellStyle",
+        parent=styles["Normal"],
+        fontSize=8,
+        textColor=COLORS["text"],
+        fontName="Helvetica",
+        leading=11,
+        spaceAfter=0,
+        spaceBefore=0,
+    )
+
+    cell_bold_style = ParagraphStyle(
+        "CellBoldStyle",
+        parent=cell_style,
+        fontName="Helvetica-Bold",
+        textColor=COLORS["primary"],
+    )
+
+    header_cell_style = ParagraphStyle(
+        "HeaderCellStyle",
+        parent=styles["Normal"],
+        fontSize=8,
+        textColor=COLORS["white"],
+        fontName="Helvetica-Bold",
+        leading=11,
+        spaceAfter=0,
+        spaceBefore=0,
+    )
+
     elements = []
 
-    # === COVER PAGE ===
-    elements.append(Spacer(1, 1.5 * inch))
-    elements.append(Paragraph("Marketing Audit Report", title_style))
+    # === PORTADA ===
+    elements.append(Spacer(1, 1.2 * inch))
+    elements.append(Paragraph(LABELS["report_title"], title_style))
 
-    url = data.get("url", "example.com")
-    date_str = data.get("date", datetime.now().strftime("%B %d, %Y"))
-    elements.append(Paragraph(f"{url}", subtitle_style))
-    elements.append(Paragraph(f"Generated: {date_str}", subtitle_style))
-    elements.append(Spacer(1, 0.5 * inch))
+    url = data.get("url", "ejemplo.com")
+    date_str = data.get("date", datetime.now().strftime("%d de %B de %Y"))
+    elements.append(Paragraph(url, subtitle_style))
+    elements.append(Paragraph(f"{LABELS['generated']} {date_str}", subtitle_style))
+    elements.append(Spacer(1, 0.4 * inch))
 
-    # Overall score gauge
     overall_score = data.get("overall_score", 0)
-    gauge = draw_score_gauge(overall_score, 0, 0, size=100)
+    gauge = draw_score_gauge(overall_score, size=100)
     elements.append(gauge)
-    elements.append(Spacer(1, 0.3 * inch))
+    elements.append(Spacer(1, 0.25 * inch))
 
-    grade = "A+" if overall_score >= 90 else "A" if overall_score >= 80 else "B" if overall_score >= 70 else "C" if overall_score >= 60 else "D" if overall_score >= 50 else "F"
-    elements.append(Paragraph(f"Overall Marketing Score: {int(overall_score)}/100 (Grade: {grade})", heading_style))
+    grade = ("A+" if overall_score >= 90 else "A" if overall_score >= 80
+             else "B" if overall_score >= 70 else "C" if overall_score >= 60
+             else "D" if overall_score >= 50 else "F")
+    elements.append(Paragraph(
+        f"{LABELS['overall_score']}: {int(overall_score)}/100 ({LABELS['grade']}: {grade})",
+        heading_style
+    ))
 
-    exec_summary = data.get("executive_summary", "This report provides a comprehensive analysis of the website's marketing effectiveness across content, conversion, SEO, competitive positioning, brand trust, and growth strategy.")
+    exec_summary = data.get("executive_summary", "")
     elements.append(Paragraph(exec_summary, body_style))
 
     elements.append(PageBreak())
 
-    # === SCORE BREAKDOWN ===
-    elements.append(Paragraph("Score Breakdown", heading_style))
+    # === DESGLOSE DE PUNTAJES ===
+    elements.append(Paragraph(LABELS["score_breakdown"], heading_style))
 
     categories = data.get("categories", {})
     cat_names = list(categories.keys()) if categories else [
         "Content & Messaging", "Conversion Optimization", "SEO & Discoverability",
         "Competitive Positioning", "Brand & Trust", "Growth & Strategy"
     ]
-    cat_scores = [categories.get(c, {}).get("score", 50) for c in cat_names] if categories else [65, 58, 72, 55, 68, 60]
+    cat_scores = [categories.get(c, {}).get("score", 50) for c in cat_names]
 
-    # Bar chart
     chart = create_bar_chart(cat_names, cat_scores)
     elements.append(chart)
-    elements.append(Spacer(1, 0.3 * inch))
+    elements.append(Spacer(1, 0.25 * inch))
 
-    # Score table
-    score_data = [["Category", "Score", "Weight", "Status"]]
+    score_data = [[
+        make_cell(LABELS["category"], header_cell_style),
+        make_cell(LABELS["score"], header_cell_style),
+        make_cell(LABELS["weight"], header_cell_style),
+        make_cell(LABELS["status"], header_cell_style),
+    ]]
     weights = ["25%", "20%", "20%", "15%", "10%", "10%"]
     for i, (name, score) in enumerate(zip(cat_names, cat_scores)):
-        status = "Strong" if score >= 75 else "Needs Work" if score >= 50 else "Critical"
+        if score >= 75:
+            status = LABELS["strong"]
+        elif score >= 50:
+            status = LABELS["needs_work"]
+        else:
+            status = LABELS["critical_status"]
         weight = weights[i] if i < len(weights) else "—"
-        score_data.append([name, f"{int(score)}/100", weight, status])
+        label = CATEGORY_ES.get(name, name)
+        score_data.append([
+            make_cell(label, cell_style),
+            make_cell(f"{int(score)}/100", cell_style),
+            make_cell(weight, cell_style),
+            make_cell(status, cell_style),
+        ])
 
-    score_table = Table(score_data, colWidths=[180, 70, 60, 90])
+    score_table = Table(score_data, colWidths=[200, 65, 55, 90])
     score_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
-        ("TEXTCOLOR", (0, 0), (-1, 0), COLORS["white"]),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
         ("ALIGN", (1, 0), (-1, -1), "CENTER"),
-        ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [COLORS["white"], COLORS["light_bg"]]),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-    ]))
-    elements.append(score_table)
-
-    elements.append(PageBreak())
-
-    # === KEY FINDINGS ===
-    elements.append(Paragraph("Key Findings", heading_style))
-
-    findings = data.get("findings", [])
-    if not findings:
-        findings = [
-            {"severity": "Critical", "finding": "Homepage headline lacks clarity — visitors can't understand the value proposition in under 5 seconds"},
-            {"severity": "High", "finding": "No social proof on homepage — missing testimonials, client logos, and trust badges"},
-            {"severity": "High", "finding": "Primary CTA uses generic text ('Get Started') instead of value-driven copy"},
-            {"severity": "Medium", "finding": "Missing meta descriptions on key landing pages"},
-            {"severity": "Medium", "finding": "No email capture mechanism or lead magnet visible"},
-            {"severity": "Low", "finding": "Blog content lacks internal linking to product pages"},
-        ]
-
-    findings_data = [["Severity", "Finding"]]
-    for f in findings:
-        severity = f.get("severity", "Medium")
-        finding = f.get("finding", "")
-        findings_data.append([severity, Paragraph(finding, body_style)])
-
-    findings_table = Table(findings_data, colWidths=[70, 400])
-    severity_colors = {
-        "Critical": COLORS["danger"],
-        "High": COLORS["highlight"],
-        "Medium": COLORS["warning"],
-        "Low": COLORS["accent"]
-    }
-    table_style_cmds = [
-        ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
-        ("TEXTCOLOR", (0, 0), (-1, 0), COLORS["white"]),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
-        ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("ALIGN", (0, 0), (0, -1), "CENTER"),
-    ]
-    for i, f in enumerate(findings, 1):
-        color = severity_colors.get(f.get("severity", "Medium"), COLORS["warning"])
-        table_style_cmds.append(("TEXTCOLOR", (0, i), (0, i), color))
-        table_style_cmds.append(("FONTNAME", (0, i), (0, i), "Helvetica-Bold"))
-
-    findings_table.setStyle(TableStyle(table_style_cmds))
-    elements.append(findings_table)
-
-    elements.append(PageBreak())
-
-    # === ACTION PLAN ===
-    elements.append(Paragraph("Prioritized Action Plan", heading_style))
-
-    # Quick Wins
-    elements.append(Paragraph("Quick Wins (This Week)", subheading_style))
-    quick_wins = data.get("quick_wins", [
-        "Rewrite homepage headline to be specific and benefit-driven",
-        "Add 3-5 client logos or trust badges above the fold",
-        "Change primary CTA to value-driven text (e.g., 'Start Free Trial — No Credit Card')",
-        "Add meta descriptions to top 5 landing pages",
-    ])
-    for i, win in enumerate(quick_wins, 1):
-        elements.append(Paragraph(f"{i}. {win}", body_style))
-
-    elements.append(Spacer(1, 0.2 * inch))
-
-    # Medium-Term
-    elements.append(Paragraph("Medium-Term (1-3 Months)", subheading_style))
-    medium_term = data.get("medium_term", [
-        "Build email capture funnel with lead magnet",
-        "Create comparison pages for top 3 competitors",
-        "Develop 3 case studies with measurable results",
-        "Implement blog content strategy targeting high-intent keywords",
-    ])
-    for i, action in enumerate(medium_term, 1):
-        elements.append(Paragraph(f"{i}. {action}", body_style))
-
-    elements.append(Spacer(1, 0.2 * inch))
-
-    # Strategic
-    elements.append(Paragraph("Strategic (3-6 Months)", subheading_style))
-    strategic = data.get("strategic", [
-        "Launch referral program with incentive structure",
-        "Build content authority hub with pillar content",
-        "Implement full-funnel retargeting campaign",
-        "Develop pricing optimization based on value metrics",
-    ])
-    for i, action in enumerate(strategic, 1):
-        elements.append(Paragraph(f"{i}. {action}", body_style))
-
-    elements.append(PageBreak())
-
-    # === COMPETITOR SNAPSHOT ===
-    if data.get("competitors"):
-        elements.append(Paragraph("Competitive Landscape", heading_style))
-
-        comp_data = [["", data.get("brand_name", "Target")] + [c.get("name", f"Competitor {i+1}") for i, c in enumerate(data["competitors"][:3])]]
-        comp_rows = ["Positioning", "Pricing", "Social Proof", "Content"]
-
-        for row_name in comp_rows:
-            row = [row_name, data.get("brand_name", "Target")]
-            for comp in data["competitors"][:3]:
-                row.append(comp.get(row_name.lower().replace(" ", "_"), "—"))
-            # Ensure consistent columns
-            while len(row) < len(comp_data[0]):
-                row.append("—")
-            comp_data.append(row)
-
-        col_count = len(comp_data[0])
-        col_width = 470 / col_count
-        comp_table = Table(comp_data, colWidths=[col_width] * col_count)
-        comp_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
-            ("TEXTCOLOR", (0, 0), (-1, 0), COLORS["white"]),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [COLORS["white"], COLORS["light_bg"]]),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ("FONTNAME", (0, 1), (0, -1), "Helvetica-Bold"),
-        ]))
-        elements.append(comp_table)
-        elements.append(PageBreak())
-
-    # === METHODOLOGY ===
-    elements.append(Paragraph("Methodology", heading_style))
-    elements.append(Paragraph(
-        "This audit evaluates six key dimensions of marketing effectiveness. "
-        "Each category is scored 0-100 based on industry best practices and competitive benchmarks.",
-        body_style
-    ))
-
-    method_data = [
-        ["Category", "Weight", "What We Measure"],
-        ["Content & Messaging", "25%", "Copy quality, value proposition clarity, CTA effectiveness"],
-        ["Conversion Optimization", "20%", "Funnel design, forms, social proof, friction reduction"],
-        ["SEO & Discoverability", "20%", "On-page SEO, technical SEO, content structure"],
-        ["Competitive Positioning", "15%", "Market differentiation, pricing, alternatives strategy"],
-        ["Brand & Trust", "10%", "Design quality, trust signals, authority indicators"],
-        ["Growth & Strategy", "10%", "Pricing strategy, acquisition channels, retention"],
-    ]
-
-    method_table = Table(method_data, colWidths=[140, 50, 280])
-    method_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
-        ("TEXTCOLOR", (0, 0), (-1, 0), COLORS["white"]),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
         ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [COLORS["white"], COLORS["light_bg"]]),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elements.append(score_table)
+
+    elements.append(PageBreak())
+
+    # === HALLAZGOS CLAVE ===
+    elements.append(Paragraph(LABELS["key_findings"], heading_style))
+
+    findings = data.get("findings", [])
+
+    findings_data = [[
+        make_cell(LABELS["severity"], header_cell_style),
+        make_cell(LABELS["finding"], header_cell_style),
+    ]]
+    severity_colors = {
+        "Critical": COLORS["danger"],
+        "High": COLORS["highlight"],
+        "Medium": COLORS["warning"],
+        "Low": COLORS["accent"],
+    }
+
+    table_style_cmds = [
+        ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("ALIGN", (0, 0), (0, -1), "CENTER"),
+    ]
+
+    for i, f in enumerate(findings, 1):
+        severity_en = f.get("severity", "Medium")
+        severity_es = LABELS["severity_labels"].get(severity_en, severity_en)
+        finding_text = f.get("finding", "")
+        color = severity_colors.get(severity_en, COLORS["warning"])
+
+        sev_style = ParagraphStyle(
+            f"SevStyle_{i}",
+            parent=cell_style,
+            fontName="Helvetica-Bold",
+            textColor=color,
+            alignment=1,
+        )
+        findings_data.append([
+            make_cell(severity_es, sev_style),
+            make_cell(finding_text, cell_style),
+        ])
+        # Alternate row backgrounds
+        bg = COLORS["white"] if i % 2 == 1 else COLORS["light_bg"]
+        table_style_cmds.append(("BACKGROUND", (0, i), (-1, i), bg))
+
+    findings_table = Table(findings_data, colWidths=[75, 385])
+    findings_table.setStyle(TableStyle(table_style_cmds))
+    elements.append(findings_table)
+
+    elements.append(PageBreak())
+
+    # === PLAN DE ACCIÓN ===
+    elements.append(Paragraph(LABELS["action_plan"], heading_style))
+
+    elements.append(Paragraph(LABELS["quick_wins_title"], subheading_style))
+    quick_wins = data.get("quick_wins", [])
+    for i, win in enumerate(quick_wins, 1):
+        elements.append(Paragraph(f"{i}. {win}", body_style))
+
+    elements.append(Spacer(1, 0.2 * inch))
+
+    elements.append(Paragraph(LABELS["medium_term_title"], subheading_style))
+    medium_term = data.get("medium_term", [])
+    for i, action in enumerate(medium_term, 1):
+        elements.append(Paragraph(f"{i}. {action}", body_style))
+
+    elements.append(Spacer(1, 0.2 * inch))
+
+    elements.append(Paragraph(LABELS["strategic_title"], subheading_style))
+    strategic = data.get("strategic", [])
+    for i, action in enumerate(strategic, 1):
+        elements.append(Paragraph(f"{i}. {action}", body_style))
+
+    elements.append(PageBreak())
+
+    # === PAISAJE COMPETITIVO ===
+    if data.get("competitors"):
+        elements.append(Paragraph(LABELS["competitive_landscape"], heading_style))
+
+        brand_name = data.get("brand_name", "Empresa")
+        competitors = data["competitors"][:3]
+
+        # Número de columnas: 1 (fila label) + 1 (brand) + N competidores
+        num_cols = 1 + 1 + len(competitors)
+        total_width = 460
+        label_col = 90
+        data_col = (total_width - label_col) / (num_cols - 1)
+
+        # Fila header
+        header_row = [make_cell("", header_cell_style)]
+        header_row.append(make_cell(brand_name, header_cell_style))
+        for comp in competitors:
+            header_row.append(make_cell(comp.get("name", "Competidor"), header_cell_style))
+
+        comp_data = [header_row]
+
+        # Filas de datos
+        row_defs = [
+            (LABELS["positioning"], "positioning"),
+            (LABELS["pricing"], "pricing"),
+            (LABELS["social_proof"], "social_proof"),
+            (LABELS["content"], "content"),
+        ]
+
+        for row_idx, (row_label, key) in enumerate(row_defs):
+            row = [make_cell(row_label, cell_bold_style)]
+            # Datos de la marca principal: buscar en el primer elemento de competitors
+            # que tenga el mismo nombre que brand_name, o el primero disponible
+            brand_data = "—"
+            brand_comp = None
+            for c in competitors:
+                if c.get("name", "").strip().lower() == brand_name.strip().lower():
+                    brand_comp = c
+                    break
+            if brand_comp:
+                brand_data = brand_comp.get(key, "—") or "—"
+            row.append(make_cell(brand_data, cell_style))
+
+            for comp in competitors:
+                if comp.get("name", "").strip().lower() == brand_name.strip().lower():
+                    row.append(make_cell("—", cell_style))
+                else:
+                    row.append(make_cell(comp.get(key, "—") or "—", cell_style))
+
+            comp_data.append(row)
+
+        col_widths = [label_col] + [data_col] * (num_cols - 1)
+        comp_table = Table(comp_data, colWidths=col_widths)
+
+        comp_table_style = [
+            ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
+            ("FONTSIZE", (0, 0), (-1, -1), 7.5),
+            ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [COLORS["white"], COLORS["light_bg"]]),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ]
+        comp_table.setStyle(TableStyle(comp_table_style))
+        elements.append(comp_table)
+        elements.append(PageBreak())
+
+    # === METODOLOGÍA ===
+    elements.append(Paragraph(LABELS["methodology"], heading_style))
+    elements.append(Paragraph(LABELS["methodology_desc"], body_style))
+    elements.append(Spacer(1, 0.15 * inch))
+
+    method_data = [[
+        make_cell(LABELS["category"], header_cell_style),
+        make_cell(LABELS["weight"], header_cell_style),
+        make_cell(LABELS["method_what"], header_cell_style),
+    ]]
+    for row in LABELS["method_rows"]:
+        method_data.append([
+            make_cell(row[0], cell_bold_style),
+            make_cell(row[1], cell_style),
+            make_cell(row[2], cell_style),
+        ])
+
+    method_table = Table(method_data, colWidths=[145, 45, 280])
+    method_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), COLORS["primary"]),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.5, COLORS["border"]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [COLORS["white"], COLORS["light_bg"]]),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
     ]))
     elements.append(method_table)
 
     elements.append(Spacer(1, 0.5 * inch))
     elements.append(Paragraph(
-        "Generated by AI Marketing Suite for Claude Code",
+        LABELS["footer"],
         ParagraphStyle("Footer", parent=body_style, fontSize=8, textColor=COLORS["text_light"])
     ))
 
-    # Build PDF
     doc.build(elements)
     return output_path
 
 
 def main():
     if len(sys.argv) < 2:
-        # Demo mode — generate sample report
         sample_data = {
-            "url": "https://example.com",
-            "date": datetime.now().strftime("%B %d, %Y"),
+            "url": "https://ejemplo.com",
+            "date": datetime.now().strftime("%d de %B de %Y"),
             "overall_score": 62,
-            "executive_summary": "This marketing audit reveals several high-impact opportunities to improve conversion rates and strengthen competitive positioning. The website has solid content foundations but is underperforming in conversion optimization and competitive awareness.",
+            "brand_name": "Empresa Ejemplo",
+            "executive_summary": (
+                "Esta auditoría revela oportunidades de alto impacto para mejorar las tasas de conversión "
+                "y fortalecer el posicionamiento competitivo. El sitio tiene bases sólidas de contenido "
+                "pero presenta brechas en optimización de conversión y posicionamiento competitivo."
+            ),
             "categories": {
                 "Content & Messaging": {"score": 68, "weight": "25%"},
                 "Conversion Optimization": {"score": 52, "weight": "20%"},
@@ -432,46 +567,44 @@ def main():
                 "Growth & Strategy": {"score": 55, "weight": "10%"},
             },
             "findings": [
-                {"severity": "Critical", "finding": "Homepage headline is generic — doesn't communicate specific value to target audience"},
-                {"severity": "Critical", "finding": "No social proof visible above the fold on the homepage"},
-                {"severity": "High", "finding": "Primary CTA button says 'Submit' — should use value-driven text"},
-                {"severity": "High", "finding": "Pricing page lacks comparison features and doesn't address objections"},
-                {"severity": "Medium", "finding": "Missing competitor comparison pages — losing high-intent search traffic"},
-                {"severity": "Medium", "finding": "Blog posts have no internal links to product pages"},
-                {"severity": "Low", "finding": "Social media links in footer but no social proof integration"},
+                {"severity": "Critical", "finding": "El titular de la homepage es genérico — no comunica la propuesta de valor al público objetivo en menos de 5 segundos"},
+                {"severity": "Critical", "finding": "No hay prueba social visible por encima del pliegue en la homepage"},
+                {"severity": "High", "finding": "El botón de CTA principal dice 'Enviar' — debería usar texto orientado al valor"},
+                {"severity": "High", "finding": "La página de precios carece de comparativas y no aborda objeciones"},
+                {"severity": "Medium", "finding": "Faltan páginas de comparación con competidores — se pierde tráfico de alta intención"},
+                {"severity": "Medium", "finding": "Los artículos del blog no tienen enlaces internos a páginas de producto"},
+                {"severity": "Low", "finding": "Links a redes sociales en el footer pero sin integración de prueba social"},
             ],
             "quick_wins": [
-                "Rewrite homepage headline: 'We help businesses grow' → 'Get 3x more qualified leads in 30 days — without cold calling'",
-                "Add 5 client logos above the fold with 'Trusted by 500+ companies' text",
-                "Change form button from 'Submit' to 'Get My Free Marketing Audit'",
-                "Add testimonial section with name, photo, company, and specific results",
+                "Reescribir el titular: 'Bienvenido a nuestra plataforma' → 'Triplica tus leads calificados en 30 días — sin llamadas en frío'",
+                "Agregar 5 logos de clientes con el texto 'Con la confianza de +500 empresas' sobre el pliegue",
+                "Cambiar el botón del formulario de 'Enviar' a 'Obtener Mi Auditoría Gratuita'",
+                "Agregar sección de testimonios con nombre, foto, empresa y resultados específicos",
             ],
             "medium_term": [
-                "Build '[Competitor] Alternative' landing pages for top 3 competitors",
-                "Create 3 video case studies showing measurable client results",
-                "Implement exit-intent popup with lead magnet offer",
-                "Launch email nurture sequence for leads who don't convert immediately",
+                "Crear landing pages '[Competidor] Alternativa' para los 3 principales competidores",
+                "Producir 3 casos de éxito en video con resultados medibles de clientes",
+                "Implementar popup de intención de salida con oferta de lead magnet",
+                "Lanzar secuencia de email nurturing para leads que no convierten de inmediato",
             ],
             "strategic": [
-                "Develop content authority hub with 10 pillar pages targeting high-volume keywords",
-                "Build referral program with double-sided incentives",
-                "Launch retargeting campaigns across Meta and Google with funnel-based messaging",
-                "Create free tool or assessment to capture leads at top of funnel",
+                "Desarrollar hub de autoridad de contenido con 10 páginas pilar para keywords de alto volumen",
+                "Construir programa de referidos con incentivos dobles",
+                "Lanzar campañas de retargeting en Meta y Google con mensajes basados en el funnel",
+                "Crear herramienta gratuita o evaluación para capturar leads en la parte superior del funnel",
             ],
             "competitors": [
-                {"name": "Comp A", "positioning": "All-in-one platform", "pricing": "$49-199/mo", "social_proof": "10K+ users", "content": "Active blog"},
-                {"name": "Comp B", "positioning": "Enterprise focus", "pricing": "Custom", "social_proof": "Fortune 500 logos", "content": "Whitepapers"},
-                {"name": "Comp C", "positioning": "Budget-friendly", "pricing": "Free-$29/mo", "social_proof": "4.8★ G2", "content": "YouTube channel"},
+                {"name": "Comp A", "positioning": "Plataforma todo-en-uno", "pricing": "$49–199/mes", "social_proof": "+10.000 usuarios", "content": "Blog activo"},
+                {"name": "Comp B", "positioning": "Enfoque enterprise", "pricing": "Precio personalizado", "social_proof": "Logos Fortune 500", "content": "Whitepapers"},
+                {"name": "Comp C", "positioning": "Económico", "pricing": "Gratis–$29/mes", "social_proof": "4,8★ en G2", "content": "Canal YouTube"},
             ],
-            "brand_name": "Example Co"
         }
 
         output = "MARKETING-REPORT-sample.pdf"
         generate_report(sample_data, output)
-        print(f"Sample report generated: {output}")
+        print(f"Reporte de muestra generado: {output}")
         return
 
-    # JSON input mode
     input_file = sys.argv[1]
     output_file = sys.argv[2] if len(sys.argv) > 2 else "MARKETING-REPORT.pdf"
 
